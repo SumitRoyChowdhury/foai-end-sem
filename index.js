@@ -226,12 +226,13 @@ async function fetchISSLocation() {
     locationName.classList.add('skeleton');
     
     try {
-        const data = await fetchJSONP('http://api.open-notify.org/iss-now.json');
+        // Use wheretheiss.at for native HTTPS/CORS support
+        const response = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
+        if (!response.ok) throw new Error("API Error");
+        const data = await response.json();
         
-        if (data.message !== "success") throw new Error("API Error");
-        
-        const lat = parseFloat(data.iss_position.latitude);
-        const lng = parseFloat(data.iss_position.longitude);
+        const lat = parseFloat(data.latitude);
+        const lng = parseFloat(data.longitude);
         const now = Date.now();
         
         // Update DOM
@@ -304,7 +305,10 @@ async function fetchISSLocation() {
 
 async function fetchCrew() {
     try {
-        const data = await fetchJSONP('http://api.open-notify.org/astros.json');
+        // Proxy the HTTP request through a CORS-enabled HTTPS proxy to prevent Mixed Content blocking
+        const response = await fetch('https://api.allorigins.win/raw?url=http://api.open-notify.org/astros.json');
+        if (!response.ok) throw new Error("API Error");
+        const data = await response.json();
         
         if (data.message !== "success") throw new Error("API Error");
         
