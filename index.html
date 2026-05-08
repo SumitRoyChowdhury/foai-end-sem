@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ISS Live Tracker | Real-Time Dashboard</title>
+  <meta name="description" content="Track the International Space Station in real-time, view its trajectory, and see who is currently in space.">
+  <link rel="stylesheet" href="index.css">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="dashboard-container">
+    <header class="dashboard-header">
+      <div class="header-title">
+        <div class="live-indicator"></div>
+        <h1>ISS Live Tracker</h1>
+      </div>
+      <div class="header-controls">
+        <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+          <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+        <button id="manual-refresh-btn" class="refresh-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="refresh-icon"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+          Refresh ISS
+        </button>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <!-- Left Column: Map -->
+      <section class="card map-card">
+        <div id="map"></div>
+      </section>
+
+      <!-- Right Column: Info Cards -->
+      <aside class="dashboard-sidebar">
+        <!-- Telemetry Card -->
+        <div class="card info-card">
+          <h2>Telemetry & Coordinates</h2>
+          <div class="data-row">
+            <span class="label">Latitude:</span>
+            <span class="value" id="lat-val">Loading...</span>
+          </div>
+          <div class="data-row">
+            <span class="label">Longitude:</span>
+            <span class="value" id="lng-val">Loading...</span>
+          </div>
+          <div class="data-row">
+            <span class="label">Speed:</span>
+            <span class="value highlight" id="speed-val">-- km/h</span>
+          </div>
+          <div class="data-row">
+            <span class="label">Positions Tracked:</span>
+            <span class="value" id="tracked-val">0 / 15</span>
+          </div>
+        </div>
+
+        <!-- Geographic Info Card -->
+        <div class="card info-card">
+          <h2>Current Location</h2>
+          <div class="location-name" id="location-name">
+            Detecting...
+          </div>
+        </div>
+
+        <!-- Crew Card -->
+        <div class="card info-card crew-card">
+          <h2>Crew in Space (<span id="crew-count">0</span>)</h2>
+          <ul class="crew-list" id="crew-list">
+            <li class="loading-text">Loading crew data...</li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Far Right Column: News Dashboard -->
+      <aside class="dashboard-sidebar news-column">
+        <div class="card info-card news-card">
+          <div class="news-header-container">
+            <h2>Technology News</h2>
+            <button id="refresh-news-btn" class="icon-btn" title="Refresh News">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+            </button>
+          </div>
+          
+          <div class="news-controls">
+            <input type="text" id="news-search" placeholder="Search articles..." class="news-search-input">
+            <select id="news-sort" class="news-sort-select">
+              <option value="default">Sort by Source</option>
+              <option value="asc">Source (A-Z)</option>
+              <option value="desc">Source (Z-A)</option>
+            </select>
+          </div>
+          
+          <div id="news-loading" class="news-loading">
+            <div class="spinner"></div>
+            <span>Loading News...</span>
+          </div>
+          <div id="news-error" class="news-error" style="display: none;"></div>
+          
+          <div class="news-list" id="news-list">
+            <!-- Articles injected here -->
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Interactive Data Visualization Charts -->
+    <section class="charts-grid">
+      <div class="card chart-card">
+        <h2>ISS Speed Trend (Last 30 updates)</h2>
+        <div class="chart-container">
+          <canvas id="speedChart"></canvas>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <h2>News Categories (Click to filter)</h2>
+        <div class="chart-container">
+          <canvas id="newsChart"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Floating Chatbot -->
+  <div class="chatbot-container">
+    <button id="chatbot-toggle" class="chatbot-toggle-btn" aria-label="Toggle Chat">
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
+    
+    <div id="chatbot-window" class="chatbot-window hidden">
+      <div class="chatbot-header">
+        <h3>Dashboard AI</h3>
+        <button id="chatbot-clear-btn" class="chatbot-clear-btn" title="Clear Chat">Clear</button>
+      </div>
+      
+      <div id="chatbot-messages" class="chatbot-messages">
+        <!-- Messages go here -->
+      </div>
+      
+      <div id="chatbot-typing" class="chatbot-typing hidden">AI is thinking...</div>
+      
+      <div class="chatbot-input-container">
+        <input type="text" id="chatbot-input" placeholder="Ask about the dashboard..." autocomplete="off">
+        <button id="chatbot-send-btn" class="chatbot-send-btn" aria-label="Send Message">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="index.js"></script>
+</body>
+</html>
