@@ -226,13 +226,13 @@ async function fetchISSLocation() {
     locationName.classList.add('skeleton');
     
     try {
-        // Use wheretheiss.at for native HTTPS/CORS support
-        const response = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
+        // Fetch from our Vercel backend (which proxies the HTTP open-notify API)
+        const response = await fetch('/api/iss');
         if (!response.ok) throw new Error("API Error");
         const data = await response.json();
         
-        const lat = parseFloat(data.latitude);
-        const lng = parseFloat(data.longitude);
+        const lat = parseFloat(data.iss_position.latitude);
+        const lng = parseFloat(data.iss_position.longitude);
         const now = Date.now();
         
         // Update DOM
@@ -305,8 +305,8 @@ async function fetchISSLocation() {
 
 async function fetchCrew() {
     try {
-        // Proxy the HTTP request through a CORS-enabled HTTPS proxy to prevent Mixed Content blocking
-        const response = await fetch('https://api.allorigins.win/raw?url=http://api.open-notify.org/astros.json');
+        // Fetch from our Vercel backend
+        const response = await fetch('/api/crew');
         if (!response.ok) throw new Error("API Error");
         const data = await response.json();
         
@@ -602,9 +602,6 @@ function updateNewsDisplay() {
 }
 
 // --- AI Chatbot Logic --- //
-// Note: In a vanilla HTML/JS environment, the browser cannot read .env files natively.
-// You will need a bundler (like Vite) or a backend server to inject this value.
-const HF_TOKEN = typeof process !== 'undefined' ? process.env.HF_TOKEN : 'YOUR_HF_TOKEN_HERE';
 const CHAT_STORAGE_KEY = 'iss_dashboard_chat';
 const MAX_MESSAGES = 30;
 
@@ -717,11 +714,10 @@ async function handleSendMessage() {
             max_tokens: 500
         };
         
-        const response = await fetch('https://router.huggingface.co/v1/chat/completions', {
+        const response = await fetch('/api/chat', {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${HF_TOKEN}`
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify(payload)
         });
